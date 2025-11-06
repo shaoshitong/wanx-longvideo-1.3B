@@ -1,0 +1,33 @@
+ninja_required_version = 1.3
+cxx = c++
+nvcc = /usr/local/cuda-12.6/bin/nvcc
+
+cflags = -pthread -B /croot/python-split_1733933809325/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_plac/compiler_compat -Wno-unused-result -Wsign-compare -DNDEBUG -fwrapv -O2 -Wall -fPIC -O2 -isystem /croot/python-split_1733933809325/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_plac/include -fPIC -O2 -isystem /croot/python-split_1733933809325/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_plac/include -fPIC -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include/torch/csrc/api/include -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include/TH -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include/THC -I/usr/local/cuda-12.6/include -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/include/python3.10 -c
+post_cflags = -std=c++20 -O3 -DTK_COMPILE_BLOCK_SPARSE -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=vsa_cuda -D_GLIBCXX_USE_CXX11_ABI=0
+cuda_cflags = -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include/torch/csrc/api/include -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include/TH -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include/THC -I/usr/local/cuda-12.6/include -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/include/python3.10 -c
+cuda_post_cflags = -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options ''"'"'-fPIC'"'"'' -DNDEBUG -Xcompiler=-Wno-psabi -Xcompiler=-fno-strict-aliasing --expt-extended-lambda --expt-relaxed-constexpr -forward-unknown-to-host-compiler --use_fast_math -std=c++20 -O3 -Xnvlink=--verbose -Xptxas=--verbose -Xptxas=--warn-on-spills -I/data/user/sshao213/VDM_Training/VDM_Training/wanx-dmd/model_dit/models/wanx/attn/tk/include -I/data/user/sshao213/VDM_Training/VDM_Training/wanx-dmd/model_dit/models/wanx/attn/tk/prototype -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/include/python3.10 -DTORCH_COMPILE -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include/torch/csrc/api/include -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include/TH -I/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/lib/python3.10/site-packages/torch/include/THC -DKITTENS_HOPPER -arch=sm_90a -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=vsa_cuda -D_GLIBCXX_USE_CXX11_ABI=0
+cuda_dlink_post_cflags = 
+ldflags = 
+
+rule compile
+  command = $cxx -MMD -MF $out.d $cflags -c $in -o $out $post_cflags
+  depfile = $out.d
+  deps = gcc
+
+rule cuda_compile
+  depfile = $out.d
+  deps = gcc
+  command = $nvcc --generate-dependencies-with-compile --dependency-output $out.d $cuda_cflags -c $in -o $out $cuda_post_cflags
+
+
+
+
+
+build /data/user/sshao213/VDM_Training/VDM_Training/wanx-dmd/model_dit/models/wanx/attn/build/temp.linux-x86_64-cpython-310/vsa.o: compile /data/user/sshao213/VDM_Training/VDM_Training/wanx-dmd/model_dit/models/wanx/attn/vsa.cpp
+build /data/user/sshao213/VDM_Training/VDM_Training/wanx-dmd/model_dit/models/wanx/attn/build/temp.linux-x86_64-cpython-310/vsa/block_sparse_h100.o: cuda_compile /data/user/sshao213/VDM_Training/VDM_Training/wanx-dmd/model_dit/models/wanx/attn/vsa/block_sparse_h100.cu
+
+
+
+
+
+

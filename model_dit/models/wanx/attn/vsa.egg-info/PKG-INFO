@@ -1,0 +1,17 @@
+Metadata-Version: 2.2
+Name: vsa
+Version: 0.0.1
+Summary: Video Sparse Attention Kernel Used in FastVideo
+Home-page: https://github.com/hao-ai-lab/FastVideo/tree/main/csrc/attn
+Author: Hao AI Lab
+Classifier: Programming Language :: Python :: 3
+Classifier: Environment :: GPU :: NVIDIA CUDA :: 12
+Classifier: License :: OSI Approved :: Apache Software License
+Requires-Python: >=3.10
+Requires-Dist: torch>=2.4.0
+Dynamic: author
+Dynamic: classifier
+Dynamic: home-page
+Dynamic: requires-dist
+Dynamic: requires-python
+Dynamic: summary

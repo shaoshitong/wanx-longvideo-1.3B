@@ -1,0 +1,203 @@
+environment:
+  env: H100  # oracle
+  predefine_mount_path:
+    H100: /data/user/sshao213/
+
+path_mapping:
+  H100:
+    models_base: ${environment.predefine_mount_path.${environment.env}}/pretrained_weights/pretrained_weights #TODO wan2.2 base ckpt
+    neg_prompt_path: ${environment.predefine_mount_path.${environment.env}}/pretrained_weights/pretrained_weights/neg_prompt_embs/wanx_neg_prompt_embeds.pt  #TODO neg prompts
+
+is_inference: True
+
+#resume is not used in dmd training process, please use "load_model_path"
+resume_ckpt: null
+resume_state_dict: false
+
+debug: true
+seed: 10087
+exp_name: test_dmd
+mode: predict
+stage: 2
+n_epochs: 1000000
+cache_dir: cache
+ckpt_dir: outputs/dmd_0831_lr_5en7_cfg2p5_long_video_human_data
+enable_ema: true
+model:
+  module_name: model_dit.lightning.wanx22_dmd_long_video_fuguang
+  class_name: EmoLitModule
+  denoising_model:
+    module_name: model_dit.models.wanx.modules.model
+    class_name: WanModel
+  neg_prompt_embed_path: ${path_mapping.${environment.env}.neg_prompt_path}
+  base_model_path: ${path_mapping.${environment.env}.models_base}/Wan2.2-T2V-A14B/
+  load_model_path: /data/user/sshao213/lc_workspace/wanx-longvideo-sst/wanx-dmd-v2/outputs/dmd_v2_11_03/a_fuguang_dmd_long_video_human_data/epoch=0-step=900.ckpt/pytorch_model.bin
+  load_teacher_model_path: /data/user/sshao213/pretrained_weights/pretrained_weights/fuguang_0816_final.bin
+
+  pretrain_weight: null
+  t5_checkpoint: models_t5_umt5-xxl-enc-bf16.pth
+  t5_tokenizer: google/umt5-xxl
+  vae_checkpoint: Wan2.1_VAE.pth
+  clip_checkpoint: models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth
+  clip_tokenizer: xlm-roberta-large
+  vae_dtype: torch.bfloat16
+  vae_stride:
+  - 4
+  - 8
+  - 8
+  sp_size: 1
+  t5_cpu_offload: false
+  text_len: 512
+  t5_dtype: torch.bfloat16
+  clip_dtype: torch.float16
+  patch_size:
+  - 1
+  - 2
+  - 2
+  dtype: torch.bfloat16
+  base_model_from_scratch: false
+  trainable_params:
+  - blocks
+logger:
+  neptune_project: datasharedream/video-gen
+  neptune_api_token: null
+  wandb:
+    enabled: true
+    entity: null
+    project: 3D-Full-Attention
+callbacks:
+- module_name: model_dit.utils.callbacks
+  class_name: BasicCallback
+- module_name: lightning.pytorch.callbacks
+  class_name: ModelCheckpoint
+  dirpath: ${ckpt_dir}/${exp_name}
+  every_n_train_steps: 100
+  save_top_k: -1
+- module_name: model_dit.utils.callbacks
+  class_name: SPInitCallback
+  sp_size: ${model.sp_size}
+dmd:
+  gan_alone: false
+  min_step_percent: 0.02
+  max_step_percent: 0.98
+  real_guidance_scale: 2.5
+  text_guidance_scale: 1.0
+  fake_guidance_scale: 1.0
+  cls_on_clean_image: true
+  gen_cls_loss: true
+  cls_pre_type: transformer
+  diffusion_gan: true
+  diffusion_gan_max_timestep: 1000
+  return_velocity: true
+  use_fp16_for_real_inference: true
+  match_in_score_function: true
+  conditioning_timestep: 896
+  denoising_timestep: 1000
+  visual_iters: 20
+  dfake_gen_update_ratio: 5
+  dm_loss_weight: 1.0
+  gen_cls_loss_weight: 0.005
+  num_denoising_step: 8
+  denoising: true
+  guidance_cls_loss_weight: 0.01
+  use_scheduler_sd3: true
+  weak_lora_alpha: 0.0
+  weak_lora: true
+  match_with_ground_truth: false
+  one_step: false
+  one_step_teacher_num_denoising_step: 4
+  use_base_loss: true
+  base_loss_weight: 0.1225
+  base_lower_loss_weight: 0.1225
+  base_higher_loss_weight: 0.1225
+  use_vsa: false
+  # resume_feedforward_model: /data/user/sshao213/lc_workspace/wanx-longvideo-sst/wanx-dmd/outputs/dmd_0831_lr_5en7_cfg2p5_long_video_human_data/a_fuguang_dmd_long_video_human_data/epoch=0-step=800.ckpt
+trainer:
+  accelerator: gpu
+  strategy: deepspeed_stage_3_offload
+  precision: bf16-true
+  enable_checkpointing: true
+  log_every_n_steps: 1
+  val_check_interval: 100
+  devices: 8
+  num_nodes: 1
+#  accumulate_grad_batches: 2
+  use_distributed_sampler: false
+loss:
+  snr_gamma: 5.0
+  zero_embedding: true
+  uncond_ratio: 0.1
+  noise_offset: 0
+  ref_image_blur: false
+noise_scheduler: flow
+sample_solver: dmd
+scheduler:
+  num_train_timesteps: 1000
+
+  # shift: 5.0
+  shift: 3.5  #在低分辨率下，采用3.0的shift值
+
+  flow_reverse: true
+  flow_solver: euler
+  weighting_scheme: logit_normal
+  logit_mean: 0.0
+  logit_std: 1.0
+  mode_scale: 1.29
+  timestep_sampling: shift
+  
+  # discrete_flow_shift: 5.0
+  discrete_flow_shift: 3.5  #在低分辨率下，采用3.0的shift值
+
+  sigmoid_scale: 1.0
+  min_timestep: null
+  max_timestep: null
+optimizer:
+  name: AdamW
+  lr: 5.0e-07
+  audio_module_lr: 5.0e-07
+  warmup_steps: 0
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1.0e-08
+  weight_decay: 0.01
+data:
+  test_bs: 1
+  train_bs: 1
+  num_workers: 4
+  dataset_file_path: 
+  - /data/user/sshao213/unorganized_data_8/
+  n_sample_frames: 24
+  dataloader: FuGuang_ShardNPZDatasetXC_DMD_all
+  model_type: wanx
+  sample_fps: 24
+  shuffle: true
+longvideo:
+  num_frame_per_block: 2  #(2*4=8)  #每次自回归生成x*4+1帧图像
+  num_training_frames: 24  #(4N+1=4*17+1) #自回归训练最大帧数
+  kv_cache_size: 6
+  min_num_training_frames:  20 #自回训练归最小帧数
+  last_suffix_frames_gradient: 20  #最后x帧参与梯度计算优化参数
+  last_step_only: false
+  same_step_across_blocks: true
+  backward_simulation: true
+  uniform_timestep: false
+  context_noise: 0
+  frame_seq_length: 2040
+
+test_data:
+  height: 540
+  width: 960
+  image_paths_and_scales:
+    - ['/home/shaoshitong/project/VDM_Traing/wanx-training/test_images/test_2.jpg', 65, 1.2, "The man stands beneath a swirling, star-filled sky, his body angled forward with tension and anticipation. In the next moment, he pushes off the ground with explosive force, launching himself upward. His body twists mid-air, back slightly arched, arms reaching toward the shimmering constellations. The fabric of his jacket flares dynamically behind him, and stardust scatters in his wake, leaving a luminous trail. His face is turned skyward, eyes locked onto the distant glow of a trillion suns, as if drawn by their pull."]
+
+test_data_from_yaml: "/data/user/sshao213/lc_workspace/Assets_new/i2v_all.yaml"
+
+inference:
+  ema_infer: false
+  output_dir: outputs_longvideo_11_04
+  num_inference_steps: 4
+  guidance_scale: 1.0
+  repeat_times: 1
+  use_riflex: false
+  offload_model: true
+  use_cfg_zero_star: false

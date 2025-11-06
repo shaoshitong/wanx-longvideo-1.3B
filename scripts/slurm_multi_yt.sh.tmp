@@ -1,0 +1,82 @@
+#!/bin/bash
+# 脚本接收两个位置参数：训练脚本和配置文件
+PY=$1
+CONFIG=$2
+GPU_PER_NODE=$3
+NODES_NUM=$4
+
+echo "GPU_PER_NODE: $GPU_PER_NODE"
+echo "NODES_NUM: $NODES_NUM"
+
+# —— 环境准备 —— 
+export NCCL_DEBUG=INFO
+export NCCL_TIMEOUT=1800  # 保持30分钟超时
+export NCCL_IB_TIMEOUT=1800
+export NCCL_SOCKET_TIMEOUT=1800
+
+export NCCL_IB_CUDA_SUPPORT=1
+export NCCL_NET_GDR_READ=1
+export NCCL_TREE_THRESHOLD=0
+export NCCL_IB_DISABLE=0
+
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$(/data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/bin/python -c "import torch; print(torch.__path__[0])")/lib
+export TORCH_DISTRIBUTED_DEBUG=INFO
+source /data/user/sshao213/miniconda3/etc/profile.d/conda.sh
+module load cuda/12.1
+module load gcc/11.5
+source activate base
+conda activate video_dit_xc_dmd
+
+# 设置TCP通信参数
+export NCCL_SOCKET_IFNAME=vlan0.2135
+export NCCL_DEBUG=INFO
+
+# 优化IB网络参数 - 基于当前成功配置进行微调
+export NCCL_IB_HCA=mlx5_0,mlx5_1,mlx5_2,mlx5_6,mlx5_7,mlx5_8,mlx5_9,mlx5_10
+export NCCL_NSOCKS_PERTHREAD=4  # 保持当前值
+export NCCL_SOCKET_NTHREADS=2   # 保持当前值
+export NCCL_NVLS_ENABLE=0
+export NCCL_IB_GID_INDEX=3
+export NCCL_IB_TC=138
+export NCCL_IB_RETRY_CNT=7      # 保持当前值
+export NCCL_IB_QPS_PER_CONNECTION=4  # 保持当前值
+export NCCL_NCHANNELS_PER_NET_PEER=16  # 保持当前值
+export NCCL_MIN_CTAS=16         # 保持当前值
+export NCCL_MAX_CTAS=16         # 保持当前值
+export NCCL_MIN_NCHANNELS=32    # 保持当前值
+export NCCL_BUFFSIZE=16777216   # 保持当前值
+export NCCL_IB_CONNECT_TIMEOUT=1800
+export NCCL_P2P_NET_CHUNKSIZE=1048576  # 保持当前值
+export NCCL_DEBUG=INFO
+export NCCL_P2P_LEVEL=nvl
+export NCCL_ALGO=ring
+export NCCL_LL_MAX_NCHANNELS=2  # 保持你的修改
+
+# 新增：性能优化参数
+export NCCL_IB_SL=0             # 启用服务级别
+export NCCL_IB_MTU=4096         # 设置MTU大小
+export NCCL_IB_AR_THRESHOLD=8192  # 设置AR阈值
+export NCCL_IB_PCI_RELAXED_ORDERING=1  # 启用PCI relaxed ordering
+export NCCL_IB_HW_TM=1          # 启用硬件tag matching
+
+# 新增：进一步性能优化
+export NCCL_IB_USE_INLINE=0     # 禁用inline，提升大消息性能
+export NCCL_IB_USE_GPU_DIRECT=1 # 启用GPU Direct
+export NCCL_IB_USE_GPU_DIRECT_RDMA=1  # 启用GPU Direct RDMA
+export NCCL_IB_USE_GPU_DIRECT_ASYNC=1 # 启用异步GPU Direct
+
+# 新增：内存优化
+export NCCL_IB_MEMORY_REGISTRATION_THRESHOLD=16384  # 内存注册阈值
+export NCCL_IB_MEMORY_REGISTRATION_CACHE_SIZE=1024  # 内存注册缓存大小
+
+pkill python
+
+echo $GPU_PER_NODE
+
+srun --ntasks=$((GPU_PER_NODE * NODES_NUM)) \
+     --ntasks-per-node=$GPU_PER_NODE \
+     --cpus-per-task=1 \
+      /data/user/sshao213/miniconda3/envs/video_dit_xc_dmd/bin/python $PY \
+     --config $CONFIG --devices $GPU_PER_NODE --num_nodes $NODES_NUM \
+     --distributed_init_method 'env://' \
+     --dist_backend 'nccl'

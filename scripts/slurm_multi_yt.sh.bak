@@ -1,0 +1,48 @@
+#!/bin/bash
+# 脚本接收两个位置参数：训练脚本和配置文件
+PY=$1
+CONFIG=$2
+GPU_PER_NODE=$3
+NODES_NUM=$4
+
+echo "GPU_PER_NODE: $GPU_PER_NODE"
+echo "NODES_NUM: $NODES_NUM"
+# —— 环境准备 —— 
+export NCCL_DEBUG=INFO
+export NCCL_TIMEOUT=3600
+export NCCL_IB_TIMEOUT=3600
+export NCCL_SOCKET_TIMEOUT=3600
+export NCCL_IB_DISABLE=0
+export NCCL_IB_CUDA_SUPPORT=1
+export NCCL_NET_GDR_READ=1
+export NCCL_TREE_THRESHOLD=0
+
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$(/data/user/sshao213/miniconda3/envs/video_dit_xc_longvideo/bin/python -c "import torch; print(torch.__path__[0])")/lib
+export TORCH_DISTRIBUTED_DEBUG=INFO
+
+export TRITON_CACHE_DIR="/tmp/triton_cache_${SLURM_JOB_ID}"
+export TRITON_DISABLE_CACHE=1
+export TRITON_BUILD_WITH_CC=1
+
+module load cuda/12.6
+module load gcc/11.5
+source activate base
+conda activate video_dit_xc_longvideo
+
+# export NCCL_SOCKET_IFNAME=ens255np0
+# export NCCL_IB_DISABLE=1
+
+pkill python
+
+# # ✅ 指定通信使用的网卡（关键！）
+# export NCCL_SOCKET_IFNAME=vlan.2133       # ← 替换为你实际使用的 VLAN 或网卡
+
+echo $GPU_PER_NODE
+
+srun --ntasks=$((GPU_PER_NODE * NODES_NUM)) \
+     --ntasks-per-node=$GPU_PER_NODE \
+     --cpus-per-task=1 \
+      /data/user/sshao213/miniconda3/envs/video_dit_xc_longvideo/bin/python $PY \
+     --config $CONFIG --devices $GPU_PER_NODE --num_nodes $NODES_NUM \
+     --distributed_init_method 'env://' \
+     --dist_backend 'nccl'
